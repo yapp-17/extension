@@ -1,4 +1,5 @@
 import { CATEGORIES } from './settings';
+import { originalTexts } from './origtext';
 import type { Settings } from './settings';
 
 /** CATEGORIES 와 같은 순서의 키워드 목록 */
@@ -60,9 +61,13 @@ export function imageSignals(img: HTMLImageElement): string[] {
     add(a.getAttribute('href'));
     add(a.getAttribute('title'));
     add(a.textContent);
+    originalTexts(a).forEach(add);
   }
   const fig = img.closest('figure');
-  if (fig) fig.querySelectorAll('figcaption').forEach((c) => add(c.textContent));
+  if (fig) fig.querySelectorAll('figcaption').forEach((c) => {
+      add(c.textContent);
+      originalTexts(c).forEach(add);
+    });
   return s;
 }
 

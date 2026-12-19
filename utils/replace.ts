@@ -1,4 +1,5 @@
 import { shouldReplace } from './keywords';
+import { recordOriginal } from './origtext';
 import type { Settings } from './settings';
 
 /** 대체 문구(실제 내용은 추후 확정). 어떤 카테고리 키워드도 포함하지 않는다. */
@@ -34,6 +35,7 @@ function processText(node: Text, settings: Settings): void {
   const el = node.parentElement;
   if (!el || isExcluded(el)) return;
   if (!shouldReplace(node.data, settings)) return;
+  recordOriginal(node, node.data);
   const block = closestBlock(node);
   if (!block || block === document.documentElement || block === document.body || isExcluded(block)) {
     node.data = REPLACEMENT_TEXT;
