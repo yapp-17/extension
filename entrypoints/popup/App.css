@@ -1,2 +1,43 @@
-main { min-width: 260px; padding: 16px; text-align: left; }
-ul { list-style: none; padding: 0; }
+.popup {
+  width: 280px;
+  padding: 16px;
+  text-align: left;
+}
+
+.popup h1 {
+  font-size: 1.4em;
+  margin: 0 0 12px;
+}
+
+.toggle {
+  min-width: 64px;
+  cursor: pointer;
+}
+
+.toggle[aria-checked='true'] {
+  background: #2e7d32;
+  color: #fff;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 8px 0;
+}
+
+.category-title {
+  font-size: 1em;
+  margin: 12px 0 8px;
+}
+
+.categories {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.categories label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
