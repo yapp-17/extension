@@ -98,13 +98,18 @@ export class Marker {
   }
 
   /** snowed: 자동 제거처럼 처음부터 눈으로 덮어 표시한다(깜빡임·눈덩이 없음). */
-  process(root: Node, categories: readonly boolean[], snowed = false) {
+  process(root: Node, categories: readonly boolean[], snowed = false): number {
+    let marked = 0;
     for (const t of textNodes(root)) {
       if (!t.isConnected || this.pieces.has(t)) continue;
       if (isExcluded(t.parentElement, MARK_EXCLUDED)) continue;
       const ranges = keywordRanges(t.data, categories);
-      if (ranges.length) this.wrap(t, ranges, snowed);
+      if (ranges.length) {
+        this.wrap(t, ranges, snowed);
+        marked++;
+      }
     }
+    return marked;
   }
 
   private restore(g: Group) {

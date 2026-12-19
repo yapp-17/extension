@@ -7,6 +7,8 @@ export interface EngineOptions {
   placeholder: string;
   /** 눈덩이 GIF URL 들 */
   snowballs: readonly string[];
+  /** 실제 차단 결과를 extension background로 전달한다. */
+  onBlocked?: (kind: 'text' | 'image', count: number) => void;
 }
 
 /**
@@ -51,8 +53,12 @@ export class Engine {
   private processNode(n: Node) {
     if (!this.state) return;
     if (!this.state.enabled) return;
-    this.marker.process(n, this.state.categories, this.auto);
-    if (this.auto) this.images.process(n, this.state);
+    const textCount = this.marker.process(n, this.state.categories, this.auto);
+    if (this.auto && textCount) this.opts.onBlocked?.('text', textCount);
+    if (this.auto) {
+      const imageCount = this.images.process(n, this.state);
+      if (imageCount) this.opts.onBlocked?.('image', imageCount);
+    }
   }
 
   private handle(records: MutationRecord[]) {
@@ -101,7 +107,9 @@ export class Engine {
     // 링크 안의 키워드여도 이동하지 않고 눈덩이만 던진다.
     e.preventDefault();
     e.stopImmediatePropagation();
-    this.mutate(() => throwSnowball(mark, this.opts.snowballs));
+    this.mutate(() => {
+      if (throwSnowball(mark, this.opts.snowballs)) this.opts.onBlocked?.('text', 1);
+    });
   };
 
   start(state: State) {

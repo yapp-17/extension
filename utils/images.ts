@@ -86,8 +86,9 @@ export class ImageReplacer {
   }
 
   /** 루트 아래(및 루트 자신)의 img 를 검사해 대체한다. */
-  process(root: Node, s: Settings) {
-    if (!s.enabled) return;
+  process(root: Node, s: Settings): number {
+    if (!s.enabled) return 0;
+    const before = this.recs.size;
     const imgs: HTMLImageElement[] = [];
     if (root instanceof HTMLImageElement) imgs.push(root);
     if (root instanceof Element || root instanceof Document) root.querySelectorAll('img').forEach((i) => imgs.push(i));
@@ -95,6 +96,7 @@ export class ImageReplacer {
       if (this.recs.has(img) || img.getAttribute('src') === this.placeholder) continue;
       if (shouldReplace(img, s)) this.replace(img);
     }
+    return this.recs.size - before;
   }
 
   /** 페이지가 대체된 이미지의 src 를 바꿨다면 기록을 버리고 새 값으로 다시 판별한다. */

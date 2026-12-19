@@ -24,6 +24,20 @@
   margin: 8px 0;
 }
 
+.notebook-link {
+  display: block;
+  margin: 8px 0 16px;
+  color: #b84f59;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.notebook-link:hover {
+  text-decoration: underline;
+}
+
 .category-title {
   font-size: 1em;
   margin: 12px 0 8px;
