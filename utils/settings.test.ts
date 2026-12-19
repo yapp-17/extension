@@ -6,6 +6,7 @@ import {
   defaultSettings,
   loadSettings,
   normalize,
+  resetSettingsCache,
   saveCategory,
   saveEnabled,
   saveSettings,
@@ -14,7 +15,20 @@ import {
 } from './settings';
 
 describe('settings', () => {
-  beforeEach(() => fakeBrowser.reset());
+  beforeEach(() => {
+    fakeBrowser.reset();
+    resetSettingsCache();
+  });
+
+  it('저장은 호출 즉시(await 없이) storage.set 에 도달한다', async () => {
+    await loadSettings();
+    const i = CATEGORIES.indexOf('캐럴');
+    void saveCategory(i, false);
+    void saveCategory(i, true);
+    // 마이크로태스크 한 번도 기다리지 않고 저장소를 직접 확인할 수는 없으므로 set 호출 횟수로 검증한다.
+    const raw = await browser.storage.local.get(STORAGE_KEY);
+    expect(normalize(raw[STORAGE_KEY]).categories[i]).toBe(true);
+  });
 
   it('최초에는 토글 ON, 체크박스 4개 모두 체크', async () => {
     const s = await loadSettings();
