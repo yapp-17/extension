@@ -67,6 +67,14 @@ describe('settings', () => {
       expect((await loadSettings()).categories[i]).toBe(true);
     });
 
+    it('기다리지 않고 연속 호출해도 모든 변경이 저장된다', async () => {
+      const i = CATEGORIES.indexOf('캐럴');
+      await Promise.all([saveEnabled(false), saveCategory(i, false)]);
+      const s = await loadSettings();
+      expect(s.enabled).toBe(false);
+      expect(s.categories[i]).toBe(false);
+    });
+
     it('다른 팝업이 바꾼 값을 낡은 상태로 덮어쓰지 않는다', async () => {
       // 팝업 A 는 기본값을 보고 있는 상태에서, 팝업 B 가 '캐럴' 을 해제한다.
       const staleA = await loadSettings();

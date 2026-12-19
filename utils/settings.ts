@@ -44,10 +44,25 @@ export async function saveSettings(s: Settings): Promise<void> {
  * 저장소의 최신 값을 읽어 한 항목만 바꿔 쓰고 나머지는 유지한다(MAIN-2: 항목 단위 저장).
  * 팝업이 둘 이상 열려 있을 때 한쪽의 변경이 다른 쪽의 낡은 상태로 덮이지 않게 한다.
  */
-async function update(change: (s: Settings) => Settings): Promise<Settings> {
+let queue: Promise<unknown> = Promise.resolve();
+
+async function updateOnce(change: (s: Settings) => Settings): Promise<Settings> {
   const next = change(await loadSettings());
   await saveSettings(next);
   return next;
+}
+
+/** 같은 컨텍스트의 호출은 큐로 직렬화하고, 팝업 간에는 Web Locks 로 직렬화한다. */
+function update(change: (s: Settings) => Settings): Promise<Settings> {
+  const run = () => {
+    const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
+    return locks
+      ? locks.request('xmasOffSettingsUpdate', () => updateOnce(change))
+      : updateOnce(change);
+  };
+  const result = queue.then(run, run);
+  queue = result.catch(() => undefined);
+  return result;
 }
 
 export const saveEnabled = (enabled: boolean): Promise<Settings> => update((s) => ({ ...s, enabled }));
