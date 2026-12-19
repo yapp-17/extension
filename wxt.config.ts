@@ -5,6 +5,8 @@ export default defineConfig({
   manifest: {
     name: 'X-MAS OFF',
     permissions: ['storage'],
-    web_accessible_resources: [{ resources: ['placeholder.svg'], matches: ['<all_urls>'] }],
+    web_accessible_resources: [
+      { resources: ['placeholder.svg', 'snowball/*.gif'], matches: ['<all_urls>'] },
+    ],
   },
 });

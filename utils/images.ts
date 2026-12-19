@@ -1,61 +1,32 @@
-import { CATEGORIES } from './settings';
+import { matchCategories } from './keywords';
 import { originalTexts } from './origtext';
 import type { Settings } from './settings';
 
-/** CATEGORIES 와 같은 순서의 키워드 목록 */
-export const KEYWORDS: string[][] = [
-  ['크리스마스', '메리크리스마스', '성탄', '크리스마스이브', '트리', '산타', '루돌프', 'christmas', 'xmas', 'merry christmas', 'christmas tree', 'santa', 'rudolph', '🎄', '🎅'],
-  ['커플', '연인', '데이트', '남자친구', '여자친구', '남친', '여친', 'couple'],
-  ['캐럴', '캐롤', '징글벨', 'carol', 'jingle bells'],
-  ['크리스마스 세일', '크리스마스 특가', '연말 특가', '홀리데이 세일', 'christmas sale', 'xmas sale', 'holiday sale'],
-];
+export { matchCategories };
 
-const SEP = '(?: |_|-|\\+|%20)';
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-function buildPattern(kw: string): RegExp {
-  if (/[a-z]/i.test(kw)) {
-    const body = kw.split(' ').map(escape).join(SEP);
-    return new RegExp(`(?:(?<![a-z0-9])|(?<=%[0-9a-f]{2}))${body}(?![a-z0-9])`, 'i');
-  }
-  return new RegExp(escape(kw).replace(/ /g, SEP), 'i');
+/** 대체 전 원본 속성(복원용) */
+interface Original {
+  src: string | null;
+  srcset: string | null;
+  sizes: string | null;
+  sources: { el: Element; srcset: string | null; src: string | null }[];
 }
 
-const PATTERNS: RegExp[][] = KEYWORDS.map((l) => l.map(buildPattern));
-const A_COUPLE_OF = /(?<![a-z0-9])a(?: |_|-|\+|%20)+couple(?: |_|-|\+|%20)+of(?![a-z0-9])/gi;
+const pictureOf = (img: HTMLImageElement) =>
+  img.parentElement && img.parentElement.tagName === 'PICTURE' ? img.parentElement : null;
 
-function safeDecode(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
-}
-
-/** 텍스트가 해당하는 카테고리 인덱스 목록 */
-export function matchCategories(text: string): number[] {
-  const variants = [text, safeDecode(text)].map((t) => t.replace(A_COUPLE_OF, ' '));
-  const out: number[] = [];
-  PATTERNS.forEach((ps, i) => {
-    if (variants.some((v) => ps.some((p) => p.test(v)))) out.push(i);
-  });
-  return out;
-}
-
-/** 이미지 메타데이터 신호 텍스트들 */
-export function imageSignals(img: HTMLImageElement): string[] {
+/** 이미지 메타데이터 신호 텍스트들(MAIN-4). 대체된 이미지는 원본 속성으로 판별한다. */
+export function imageSignals(img: HTMLImageElement, orig?: Original): string[] {
   const s: string[] = [];
   const add = (v: string | null | undefined) => {
     if (v) s.push(v);
   };
   add(img.getAttribute('alt'));
   add(img.getAttribute('title'));
-  add(img.getAttribute('src'));
-  add(img.getAttribute('srcset'));
-  const pic = img.parentElement;
-  if (pic && pic.tagName === 'PICTURE') {
-    pic.querySelectorAll('source').forEach((src) => add(src.getAttribute('srcset')));
-  }
+  add(orig ? orig.src : img.getAttribute('src'));
+  add(orig ? orig.srcset : img.getAttribute('srcset'));
+  if (orig) orig.sources.forEach((x) => add(x.srcset));
+  else pictureOf(img)?.querySelectorAll('source').forEach((src) => add(src.getAttribute('srcset')));
   const a = img.closest('a');
   if (a) {
     add(a.getAttribute('href'));
@@ -63,41 +34,90 @@ export function imageSignals(img: HTMLImageElement): string[] {
     add(a.textContent);
     originalTexts(a).forEach(add);
   }
-  const fig = img.closest('figure');
-  if (fig) fig.querySelectorAll('figcaption').forEach((c) => {
-      add(c.textContent);
-      originalTexts(c).forEach(add);
-    });
+  img.closest('figure')?.querySelectorAll('figcaption').forEach((c) => {
+    add(c.textContent);
+    originalTexts(c).forEach(add);
+  });
   return s;
 }
 
-export function shouldReplace(img: HTMLImageElement, settings: Settings): boolean {
+export function shouldReplace(img: HTMLImageElement, settings: Settings, orig?: Original): boolean {
   if (!settings.enabled) return false;
   const cats = new Set<number>();
-  for (const t of imageSignals(img)) matchCategories(t).forEach((i) => cats.add(i));
-  return CATEGORIES.some((_, i) => cats.has(i) && settings.categories[i]);
+  for (const t of imageSignals(img, orig)) matchCategories(t, 'url').forEach((i) => cats.add(i));
+  return settings.categories.some((on, i) => on && cats.has(i));
 }
 
-export function replaceImage(img: HTMLImageElement, placeholderUrl: string): void {
-  const pic = img.parentElement;
-  if (pic && pic.tagName === 'PICTURE') {
-    pic.querySelectorAll('source').forEach((s) => {
-      s.removeAttribute('srcset');
-      s.removeAttribute('src');
-    });
+const setAttr = (el: Element, name: string, v: string | null) =>
+  v === null ? el.removeAttribute(name) : el.setAttribute(name, v);
+
+/** 자동 제거의 이미지 대체와 복원(MAIN-4·5) */
+export class ImageReplacer {
+  private recs = new Map<HTMLImageElement, Original>();
+
+  constructor(private placeholder: string) {}
+
+  get size() {
+    return this.recs.size;
   }
-  img.removeAttribute('srcset');
-  img.removeAttribute('sizes');
-  img.src = placeholderUrl;
-}
 
-/** 루트 아래(및 루트 자신)의 img 를 검사해 대체한다. */
-export function processTree(root: ParentNode | Element, settings: Settings, placeholderUrl: string): void {
-  const imgs: HTMLImageElement[] = [];
-  if (root instanceof HTMLImageElement) imgs.push(root);
-  root.querySelectorAll('img').forEach((i) => imgs.push(i));
-  for (const img of imgs) {
-    if (img.getAttribute('src') === placeholderUrl) continue;
-    if (shouldReplace(img, settings)) replaceImage(img, placeholderUrl);
+  private replace(img: HTMLImageElement) {
+    const pic = pictureOf(img);
+    const sources = pic ? Array.from(pic.querySelectorAll('source')) : [];
+    this.recs.set(img, {
+      src: img.getAttribute('src'),
+      srcset: img.getAttribute('srcset'),
+      sizes: img.getAttribute('sizes'),
+      sources: sources.map((el) => ({ el, srcset: el.getAttribute('srcset'), src: el.getAttribute('src') })),
+    });
+    // <source> 가 플레이스홀더보다 우선하지 않게 한다.
+    for (const el of sources) {
+      el.removeAttribute('srcset');
+      el.removeAttribute('src');
+    }
+    img.removeAttribute('srcset');
+    img.removeAttribute('sizes');
+    img.src = this.placeholder;
+  }
+
+  private restore(img: HTMLImageElement, o: Original) {
+    for (const x of o.sources) {
+      setAttr(x.el, 'srcset', x.srcset);
+      setAttr(x.el, 'src', x.src);
+    }
+    setAttr(img, 'srcset', o.srcset);
+    setAttr(img, 'sizes', o.sizes);
+    setAttr(img, 'src', o.src);
+  }
+
+  /** 루트 아래(및 루트 자신)의 img 를 검사해 대체한다. */
+  process(root: Node, s: Settings) {
+    if (!s.enabled) return;
+    const imgs: HTMLImageElement[] = [];
+    if (root instanceof HTMLImageElement) imgs.push(root);
+    if (root instanceof Element || root instanceof Document) root.querySelectorAll('img').forEach((i) => imgs.push(i));
+    for (const img of imgs) {
+      if (this.recs.has(img) || img.getAttribute('src') === this.placeholder) continue;
+      if (shouldReplace(img, s)) this.replace(img);
+    }
+  }
+
+  /** 페이지가 대체된 이미지의 src 를 바꿨다면 기록을 버리고 새 값으로 다시 판별한다. */
+  attributeChanged(img: HTMLImageElement, s: Settings) {
+    if (this.recs.has(img) && img.getAttribute('src') !== this.placeholder) this.recs.delete(img);
+    this.process(img, s);
+  }
+
+  reconcile(s: Settings) {
+    for (const [img, o] of this.recs) {
+      if (shouldReplace(img, s, o)) continue;
+      this.restore(img, o);
+      this.recs.delete(img);
+    }
+  }
+
+  restoreAll() {
+    for (const [img, o] of this.recs) this.restore(img, o);
+    this.recs.clear();
   }
 }
