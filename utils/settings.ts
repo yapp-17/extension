@@ -30,6 +30,37 @@ export function normalize(raw: unknown): Settings {
 
 export const statusText = (s: Settings) => (s.enabled ? '평범한 12월을 보호하고 있습니다.' : '');
 
+/** 제거 모드. 저장 계약(MAIN-3·4·6): `chrome.storage.local` 의 `removalMode` 키, 값 `"auto"` | `"manual"`. */
+export type RemovalMode = 'auto' | 'manual';
+export const MODE_KEY = 'removalMode';
+export const MODES: { value: RemovalMode; label: string }[] = [
+  { value: 'auto', label: '자동 제거' },
+  { value: 'manual', label: '수동 제거' },
+];
+
+/** `"manual"` 만 수동 제거이고, 그 밖(값 없음·`"auto"`·알 수 없는 값)은 모두 자동 제거다. */
+export const normalizeMode = (raw: unknown): RemovalMode => (raw === 'manual' ? 'manual' : 'auto');
+
+export async function loadMode(): Promise<RemovalMode> {
+  const res = await browser.storage.local.get(MODE_KEY);
+  return normalizeMode(res[MODE_KEY]);
+}
+
+/** 제거 모드만 기록한다. 토글·카테고리(STORAGE_KEY)는 건드리지 않는다. */
+export async function saveMode(mode: RemovalMode): Promise<void> {
+  await browser.storage.local.set({ [MODE_KEY]: mode });
+}
+
+/** 콘텐츠 스크립트가 쓰는 전체 상태 */
+export interface State extends Settings {
+  mode: RemovalMode;
+}
+
+export async function loadState(): Promise<State> {
+  const res = await browser.storage.local.get([STORAGE_KEY, MODE_KEY]);
+  return { ...normalize(res[STORAGE_KEY]), mode: normalizeMode(res[MODE_KEY]) };
+}
+
 export async function loadSettings(): Promise<Settings> {
   const res = await browser.storage.local.get(STORAGE_KEY);
   return normalize(res[STORAGE_KEY]);

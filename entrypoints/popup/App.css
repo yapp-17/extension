@@ -41,3 +41,19 @@
   align-items: center;
   cursor: pointer;
 }
+
+.modes {
+  display: flex;
+  gap: 8px;
+}
+
+.mode {
+  flex: 1;
+  padding: 0.4em 0.6em;
+  cursor: pointer;
+}
+
+.mode[aria-checked='true'] {
+  background: #c62828;
+  color: #fff;
+}
