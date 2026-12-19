@@ -28,6 +28,20 @@ describe('matchCategories', () => {
   });
 });
 
+describe('텍스트 대체가 먼저 실행된 경우', () => {
+  it('링크·figcaption 원문 신호를 보존해 이미지를 대체한다', async () => {
+    const { processTree: textTree } = await import('./replace');
+    const s = defaultSettings();
+    document.body.innerHTML =
+      '<a href="/x">징글벨 모음<img id="a" src="/a.png"></a><figure><img id="b" src="/b.png"><figcaption>크리스마스 사진</figcaption></figure>';
+    textTree(document, s);
+    expect(document.querySelector('a')!.textContent).not.toContain('징글벨');
+    processTree(document, s, PH);
+    expect(document.getElementById('a')!.getAttribute('src')).toBe(PH);
+    expect(document.getElementById('b')!.getAttribute('src')).toBe(PH);
+  });
+});
+
 describe('processTree', () => {
   it('키워드 이미지만 대체', () => {
     expect(run('<img src="a.png" alt="크리스마스 트리"><img src="b.png" alt="고양이">')).toEqual([PH, 'b.png']);
