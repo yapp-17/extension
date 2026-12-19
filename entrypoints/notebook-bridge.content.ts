@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 
 const allowedOrigins = new Set([
-  'https://solo-hunter-kr.basicarmadillo8.chatgpt.site',
+  'https://landing-page-ten-steel-60.vercel.app',
   'http://localhost:3000',
 ]);
 

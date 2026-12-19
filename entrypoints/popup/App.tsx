@@ -88,7 +88,7 @@ function App() {
           <p data-testid="status-text" className="status">
             {statusText(settings)}
           </p>
-          <a className="notebook-link" href="https://solo-hunter-kr.basicarmadillo8.chatgpt.site/#notebook" target="_blank" rel="noreferrer">
+          <a className="notebook-link" href="https://landing-page-ten-steel-60.vercel.app/#notebook" target="_blank" rel="noreferrer">
             주민 수첩 · 랭킹 보기
           </a>
           <h2 className="category-title">차단하고 싶은 콘텐츠</h2>
