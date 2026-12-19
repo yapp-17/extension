@@ -19,7 +19,16 @@ describe('shouldReplace', () => {
       expect(shouldReplace(`x ${w.toUpperCase()} y`, defaultSettings())).toBe(true);
     }
   });
-  it('키워드가 없으면 false', () => expect(shouldReplace('안녕', defaultSettings())).toBe(false));
+  it('영문 단어 경계·한글 오탐 방지(업데이트, 트리거, Santander)', () => {
+    const s = defaultSettings();
+    for (const t of ['업데이트 안내', '트리거', 'Santander', 'a couple of days']) expect(shouldReplace(t, s)).toBe(false);
+    for (const t of ['xmas_tree', '솔로탈출', '크리스마스 데이트']) expect(shouldReplace(t, s)).toBe(true);
+  });
+  it('겹치는 카테고리가 모두 해제되면 유지', () => {
+    const s = { ...defaultSettings(), categories: [false, true, true, false] };
+    expect(shouldReplace('크리스마스 세일 안내', s)).toBe(false);
+  });
+  it('키워드가 없으면 false',() => expect(shouldReplace('안녕', defaultSettings())).toBe(false));
   it('토글 OFF', () => {
     expect(shouldReplace('christmas', { ...defaultSettings(), enabled: false })).toBe(false);
   });

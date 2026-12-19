@@ -4,8 +4,8 @@ import type { Settings } from './settings';
 
 /** CATEGORIES 와 같은 순서의 키워드 목록 */
 export const KEYWORDS: string[][] = [
-  ['크리스마스', '메리크리스마스', '성탄', '크리스마스이브', '트리', '산타', '루돌프', 'christmas', 'xmas', 'merry christmas', 'christmas tree', 'santa', 'rudolph', '🎄', '🎅'],
-  ['커플', '연인', '데이트', '남자친구', '여자친구', '남친', '여친', 'couple'],
+  ['크리스마스', '메리크리스마스', '성탄', '크리스마스이브', '산타', '루돌프', 'christmas', 'xmas', 'merry christmas', 'christmas tree', 'santa', 'rudolph', '🎄', '🎅'],
+  ['커플', '연인', '남자친구', '여자친구', '남친', '여친', 'couple', '솔로 탈출', '솔로탈출', '데이트 코스', '크리스마스 데이트'],
   ['캐럴', '캐롤', '징글벨', 'carol', 'jingle bells'],
   ['크리스마스 세일', '크리스마스 특가', '연말 특가', '홀리데이 세일', 'christmas sale', 'xmas sale', 'holiday sale'],
 ];
