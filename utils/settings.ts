@@ -54,11 +54,11 @@ async function updateOnce(change: (s: Settings) => Settings): Promise<Settings> 
 
 /** 같은 컨텍스트의 호출은 큐로 직렬화하고, 팝업 간에는 Web Locks 로 직렬화한다. */
 function update(change: (s: Settings) => Settings): Promise<Settings> {
-  const run = () => {
+  const run = async (): Promise<Settings> => {
     const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
     return locks
-      ? locks.request('xmasOffSettingsUpdate', () => updateOnce(change))
-      : updateOnce(change);
+      ? await locks.request('xmasOffSettingsUpdate', () => updateOnce(change))
+      : await updateOnce(change);
   };
   const result = queue.then(run, run);
   queue = result.catch(() => undefined);
