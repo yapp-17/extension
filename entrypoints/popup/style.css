@@ -1,0 +1,9 @@
+body { margin: 0; font-family: sans-serif; }
+.popup { width: 260px; padding: 16px; }
+h1 { font-size: 20px; margin: 0 0 12px; }
+h2 { font-size: 14px; margin: 12px 0 8px; }
+.toggle { padding: 6px 16px; border-radius: 16px; border: 1px solid #888; cursor: pointer; }
+.toggle[aria-checked='true'] { background: #2e7d32; color: #fff; }
+.status { min-height: 1.2em; font-size: 13px; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { margin: 4px 0; }
