@@ -72,9 +72,13 @@ function App() {
 
   return (
     <main className="popup">
-      <h1>X-MAS OFF</h1>
+      <header className="masthead">
+        <h1>X-MAS <span>OFF</span></h1>
+        <span className="resident" aria-hidden="true" />
+      </header>
       {settings && (
         <>
+          <div className="power-row"><strong>콘텐츠 차단</strong>
           <button
             type="button"
             role="switch"
@@ -85,23 +89,11 @@ function App() {
           >
             {settings.enabled ? 'ON' : 'OFF'}
           </button>
+          </div>
           <p data-testid="status-text" className="status">
             {statusText(settings)}
           </p>
-          <a className="notebook-link" href="https://landing-page-ten-steel-60.vercel.app/#notebook" target="_blank" rel="noreferrer">
-            주민 수첩 · 랭킹 보기
-          </a>
-          <h2 className="category-title">차단하고 싶은 콘텐츠</h2>
-          <ul className="categories">
-            {CATEGORIES.map((name, i) => (
-              <li key={name}>
-                <label>
-                  <input type="checkbox" checked={settings.categories[i]} onChange={() => check(i)} />
-                  {name}
-                </label>
-              </li>
-            ))}
-          </ul>
+
         </>
       )}
       {mode && (
@@ -125,6 +117,22 @@ function App() {
           </div>
         </>
       )}
+      {settings && <section className="category-panel">
+          <h2 className="category-title">차단하고 싶은 콘텐츠</h2>
+          <ul className="categories">
+            {CATEGORIES.map((name, i) => (
+              <li key={name}>
+                <label>
+                  <input type="checkbox" checked={settings.categories[i]} onChange={() => check(i)} />
+                  {name}
+                </label>
+              </li>
+            ))}
+          </ul>
+      </section>}
+      <a className="notebook-link" href="https://landing-page-ten-steel-60.vercel.app/#notebook" target="_blank" rel="noreferrer">
+            주민 수첩 · 랭킹 보기
+          </a>
     </main>
   );
 }
