@@ -1,5 +1,4 @@
 import { matchCategories } from './keywords';
-import { originalTexts } from './origtext';
 import type { Settings } from './settings';
 
 export { matchCategories };
@@ -32,12 +31,8 @@ export function imageSignals(img: HTMLImageElement, orig?: Original): string[] {
     add(a.getAttribute('href'));
     add(a.getAttribute('title'));
     add(a.textContent);
-    originalTexts(a).forEach(add);
   }
-  img.closest('figure')?.querySelectorAll('figcaption').forEach((c) => {
-    add(c.textContent);
-    originalTexts(c).forEach(add);
-  });
+  img.closest('figure')?.querySelectorAll('figcaption').forEach((c) => add(c.textContent));
   return s;
 }
 

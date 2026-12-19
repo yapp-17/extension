@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { ImageReplacer } from './images';
-import { TextReplacer } from './replace';
 import { defaultSettings } from './settings';
 
 const PH = 'chrome-extension://x/placeholder.svg';
@@ -32,19 +31,6 @@ describe('ImageReplacer.process', () => {
   it('오탐 단어', () => {
     expect(run('<img src="a.png" alt="업데이트 안내"><img src="b.png" alt="데이트">').srcs).toEqual(['a.png', 'b.png']);
     expect(run('<img src="a.png" alt="데이트 코스">').srcs).toEqual([PH]);
-  });
-});
-
-describe('텍스트 대체가 먼저 실행된 경우', () => {
-  it('링크·figcaption 원문 신호를 보존해 이미지를 대체한다', () => {
-    const s = defaultSettings();
-    document.body.innerHTML =
-      '<a href="/x">징글벨 모음<img id="a" src="/a.png"></a><figure><img id="b" src="/b.png"><figcaption>크리스마스 사진</figcaption></figure>';
-    new TextReplacer().process(document, s);
-    expect(document.querySelector('a')!.textContent).not.toContain('징글벨');
-    new ImageReplacer(PH).process(document, s);
-    expect(document.getElementById('a')!.getAttribute('src')).toBe(PH);
-    expect(document.getElementById('b')!.getAttribute('src')).toBe(PH);
   });
 });
 

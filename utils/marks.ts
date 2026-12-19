@@ -68,7 +68,7 @@ interface Group {
 const sameRanges = (a: Range[], b: Range[]) =>
   a.length === b.length && a.every((r, i) => r.start === b[i]!.start && r.end === b[i]!.end);
 
-/** 수동 제거 모드의 키워드 깜빡임 표시와 복원(MAIN-7) */
+/** 키워드 표시와 복원: 수동 제거는 깜빡임(MAIN-7), 자동 제거는 처음부터 눈 덮임 */
 export class Marker {
   private groups: Group[] = [];
   private pieces = new WeakSet<Node>();
@@ -77,7 +77,7 @@ export class Marker {
     return this.groups.length;
   }
 
-  private wrap(node: Text, ranges: Range[]) {
+  private wrap(node: Text, ranges: Range[], snowed: boolean) {
     const doc = node.ownerDocument;
     const text = node.data;
     const pieces: Node[] = [];
@@ -86,6 +86,7 @@ export class Marker {
       if (r.start > at) pieces.push(doc.createTextNode(text.slice(at, r.start)));
       const mark = doc.createElement(MARK_TAG);
       mark.setAttribute(MARK_ATTR, '');
+      if (snowed) mark.setAttribute(SNOW_ATTR, '');
       mark.textContent = text.slice(r.start, r.end);
       pieces.push(mark);
       at = r.end;
@@ -96,12 +97,13 @@ export class Marker {
     this.groups.push({ orig: node, pieces, text, ranges });
   }
 
-  process(root: Node, categories: readonly boolean[]) {
+  /** snowed: 자동 제거처럼 처음부터 눈으로 덮어 표시한다(깜빡임·눈덩이 없음). */
+  process(root: Node, categories: readonly boolean[], snowed = false) {
     for (const t of textNodes(root)) {
       if (!t.isConnected || this.pieces.has(t)) continue;
       if (isExcluded(t.parentElement, MARK_EXCLUDED)) continue;
       const ranges = keywordRanges(t.data, categories);
-      if (ranges.length) this.wrap(t, ranges);
+      if (ranges.length) this.wrap(t, ranges, snowed);
     }
   }
 

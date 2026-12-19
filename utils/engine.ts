@@ -1,6 +1,5 @@
 import { ImageReplacer } from './images';
 import { Marker, ensureStyle, markFromEvent, throwSnowball } from './marks';
-import { TextReplacer } from './replace';
 import type { State } from './settings';
 
 export interface EngineOptions {
@@ -13,16 +12,17 @@ export interface EngineOptions {
 /**
  * 페이지 하나의 상태를 설정에 맞춘다. 결과는 "그 설정으로 페이지를 새로 열었을 때"와 같고,
  * 바뀐 순서·횟수와 상관없이 마지막 설정에만 따른다(MAIN-5·7).
- * - 자동 제거 + ON: 텍스트·이미지 대체(MAIN-3·4)
+ * - 자동 제거 + ON: 키워드를 처음부터 눈으로 덮고, 이미지는 대체(MAIN-3·4)
  * - 수동 제거 + ON: 키워드 깜빡임 표시, 클릭하면 눈덩이(MAIN-7·8)
  * - OFF: 아무것도 바꾸지 않는다(대체·표시를 모두 원래대로 되돌린다)
  */
 export class Engine {
-  readonly text = new TextReplacer();
   readonly images: ImageReplacer;
   readonly marker = new Marker();
   private observer: MutationObserver;
   private state: State | null = null;
+  /** 지금 페이지에 있는 표시가 어떤 모드로 만든 것인지(null: 표시 없음) */
+  private markedAs: State['mode'] | null = null;
 
   constructor(
     private opts: EngineOptions,
@@ -50,12 +50,9 @@ export class Engine {
 
   private processNode(n: Node) {
     if (!this.state) return;
-    if (this.auto) {
-      this.text.process(n, this.state);
-      this.images.process(n, this.state);
-    } else if (this.manual) {
-      this.marker.process(n, this.state.categories);
-    }
+    if (!this.state.enabled) return;
+    this.marker.process(n, this.state.categories, this.auto);
+    if (this.auto) this.images.process(n, this.state);
   }
 
   private handle(records: MutationRecord[]) {
@@ -79,17 +76,15 @@ export class Engine {
   private render() {
     const s = this.state;
     if (!s) return;
-    if (this.manual) this.marker.reconcile(s.categories);
-    else this.marker.restoreAll();
-    if (this.auto) {
-      this.text.reconcile(s);
-      this.images.reconcile(s);
-    } else {
-      this.text.restoreAll();
-      this.images.restoreAll();
-    }
+    const want = s.enabled ? s.mode : null;
+    // 모드가 바뀌면(자동 ↔ 수동) 눈 덮임·깜빡임을 모두 걷어 내고 새 모드로 다시 표시한다.
+    if (want !== this.markedAs) this.marker.restoreAll();
+    else this.marker.reconcile(s.categories);
+    this.markedAs = want;
+    if (this.auto) this.images.reconcile(s);
+    else this.images.restoreAll();
     if (this.doc.readyState === 'loading') return;
-    if (this.manual) ensureStyle(this.doc);
+    if (s.enabled) ensureStyle(this.doc);
     this.processNode(this.doc);
   }
 
