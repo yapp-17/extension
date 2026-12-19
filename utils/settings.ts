@@ -1,37 +1,40 @@
+import { browser } from 'wxt/browser';
+
 export const CATEGORIES = ['크리스마스', '커플 콘텐츠', '캐럴', '크리스마스 광고'] as const;
-export type Category = (typeof CATEGORIES)[number];
 
 export interface Settings {
   enabled: boolean;
-  categories: Record<Category, boolean>;
+  /** CATEGORIES 와 같은 순서의 체크 상태 */
+  categories: boolean[];
 }
 
-/** MAIN-2 가 저장하는 chrome.storage.local 키. */
-export const SETTINGS_KEY = 'settings';
+export const STORAGE_KEY = 'xmasOffSettings';
 
-export function defaultSettings(): Settings {
-  const categories = {} as Record<Category, boolean>;
-  for (const c of CATEGORIES) categories[c] = true;
-  return { enabled: true, categories };
+export const defaultSettings = (): Settings => ({
+  enabled: true,
+  categories: CATEGORIES.map(() => true),
+});
+
+/** 저장값을 검증해 기본값으로 보정한다. */
+export function normalize(raw: unknown): Settings {
+  const d = defaultSettings();
+  if (!raw || typeof raw !== 'object') return d;
+  const r = raw as Partial<Settings>;
+  return {
+    enabled: typeof r.enabled === 'boolean' ? r.enabled : d.enabled,
+    categories: d.categories.map((v, i) =>
+      Array.isArray(r.categories) && typeof r.categories[i] === 'boolean' ? r.categories[i] : v,
+    ),
+  };
 }
 
-/** 저장값이 없거나 일부 항목이 없으면 기본값(토글 ON, 카테고리 체크)으로 채운다. */
-export function normalizeSettings(raw: unknown): Settings {
-  const s = defaultSettings();
-  if (!raw || typeof raw !== 'object') return s;
-  const r = raw as { enabled?: unknown; categories?: unknown };
-  if (typeof r.enabled === 'boolean') s.enabled = r.enabled;
-  if (r.categories && typeof r.categories === 'object') {
-    const c = r.categories as Record<string, unknown>;
-    for (const name of CATEGORIES) {
-      const v = c[name];
-      if (typeof v === 'boolean') s.categories[name] = v;
-    }
-  }
-  return s;
-}
+export const statusText = (s: Settings) => (s.enabled ? '평범한 12월을 보호하고 있습니다.' : '');
 
 export async function loadSettings(): Promise<Settings> {
-  const got = await browser.storage.local.get(SETTINGS_KEY);
-  return normalizeSettings(got[SETTINGS_KEY]);
+  const res = await browser.storage.local.get(STORAGE_KEY);
+  return normalize(res[STORAGE_KEY]);
+}
+
+export async function saveSettings(s: Settings): Promise<void> {
+  await browser.storage.local.set({ [STORAGE_KEY]: s });
 }

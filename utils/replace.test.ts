@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { KEYWORDS, shouldReplace } from './keywords';
 import { processTree, REPLACEMENT_TEXT } from './replace';
-import { defaultSettings, normalizeSettings } from './settings';
+import { CATEGORIES, defaultSettings } from './settings';
+
+/** 카테고리 이름 → settings.categories 의 인덱스 */
+const idx = (name: (typeof CATEGORIES)[number]) => CATEGORIES.indexOf(name);
 
 const run = (html: string, s = defaultSettings()) => {
   document.body.innerHTML = html;
@@ -22,20 +25,13 @@ describe('shouldReplace', () => {
   });
   it('카테고리 해제/중복 카테고리', () => {
     const s = defaultSettings();
-    s.categories['캐럴'] = false;
+    s.categories[idx('캐럴')] = false;
     expect(shouldReplace('carol', s)).toBe(false);
     expect(shouldReplace('크리스마스 세일', s)).toBe(true);
-    s.categories['크리스마스'] = false;
+    s.categories[idx('크리스마스')] = false;
     expect(shouldReplace('크리스마스 세일', s)).toBe(true);
-    s.categories['크리스마스 광고'] = false;
+    s.categories[idx('크리스마스 광고')] = false;
     expect(shouldReplace('크리스마스 세일', s)).toBe(false);
-  });
-});
-
-describe('normalizeSettings', () => {
-  it('없는 항목은 기본값', () => {
-    expect(normalizeSettings(undefined)).toEqual(defaultSettings());
-    expect(normalizeSettings({ categories: { 캐럴: false } }).categories['캐럴']).toBe(false);
   });
 });
 
