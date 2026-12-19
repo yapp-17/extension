@@ -1,36 +1,62 @@
-import wxtLogo from '/wxt.svg';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import reactLogo from '@/assets/react.svg';
+import { CATEGORIES, loadSettings, saveSettings, statusText, type Settings } from '@/utils/settings';
 
 import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0);
+  const [settings, setSettings] = useState<Settings | null>(null);
+
+  useEffect(() => {
+    loadSettings().then(setSettings);
+  }, []);
+
+  const update = (next: Settings) => {
+    setSettings(next);
+    void saveSettings(next);
+  };
 
   return (
-    <>
-      <div>
-        <a href="https://wxt.dev" target="_blank">
-          <img src={wxtLogo} className="logo" alt="WXT logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>WXT + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the WXT and React logos to learn more
-      </p>
-    </>
+    <main className="popup">
+      <h1>X-MAS OFF</h1>
+      {settings && (
+        <>
+          <button
+            type="button"
+            role="switch"
+            data-testid="master-toggle"
+            aria-checked={settings.enabled}
+            className="toggle"
+            onClick={() => update({ ...settings, enabled: !settings.enabled })}
+          >
+            {settings.enabled ? 'ON' : 'OFF'}
+          </button>
+          <p data-testid="status-text" className="status">
+            {statusText(settings)}
+          </p>
+          <h2 className="category-title">차단하고 싶은 콘텐츠</h2>
+          <ul className="categories">
+            {CATEGORIES.map((name, i) => (
+              <li key={name}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.categories[i]}
+                    onChange={() =>
+                      update({
+                        ...settings,
+                        categories: settings.categories.map((v, j) => (j === i ? !v : v)),
+                      })
+                    }
+                  />
+                  {name}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </main>
   );
 }
 
