@@ -48,6 +48,7 @@ const setAttr = (el: Element, name: string, v: string | null) =>
 
 /** 자동 제거의 이미지 대체와 복원(MAIN-4·5) */
 export class ImageReplacer {
+  private creditedSources = new WeakMap<HTMLImageElement, string>();
   private recs = new Map<HTMLImageElement, Original>();
 
   constructor(private placeholder: string) {}
@@ -88,21 +89,27 @@ export class ImageReplacer {
   /** 루트 아래(및 루트 자신)의 img 를 검사해 대체한다. */
   process(root: Node, s: Settings): number {
     if (!s.enabled) return 0;
-    const before = this.recs.size;
+    let count = 0;
     const imgs: HTMLImageElement[] = [];
     if (root instanceof HTMLImageElement) imgs.push(root);
     if (root instanceof Element || root instanceof Document) root.querySelectorAll('img').forEach((i) => imgs.push(i));
     for (const img of imgs) {
       if (this.recs.has(img) || img.getAttribute('src') === this.placeholder) continue;
-      if (shouldReplace(img, s)) this.replace(img);
+      if (!shouldReplace(img, s)) continue;
+      const source = JSON.stringify(imageSignals(img));
+      this.replace(img);
+      if (this.creditedSources.get(img) !== source) {
+        this.creditedSources.set(img, source);
+        count++;
+      }
     }
-    return this.recs.size - before;
+    return count;
   }
 
   /** 페이지가 대체된 이미지의 src 를 바꿨다면 기록을 버리고 새 값으로 다시 판별한다. */
   attributeChanged(img: HTMLImageElement, s: Settings) {
     if (this.recs.has(img) && img.getAttribute('src') !== this.placeholder) this.recs.delete(img);
-    this.process(img, s);
+    return this.process(img, s);
   }
 
   reconcile(s: Settings) {

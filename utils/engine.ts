@@ -69,10 +69,16 @@ export class Engine {
       else if (r.type === 'characterData') r.target.isConnected && this.processNode(r.target);
       else if (r.type === 'attributes' && this.auto) {
         const t = r.target;
-        if (t instanceof HTMLImageElement) this.images.attributeChanged(t, this.state);
+        if (t instanceof HTMLImageElement) {
+          const count = this.images.attributeChanged(t, this.state);
+          if (count) this.opts.onBlocked?.('image', count);
+        }
         else if (t instanceof Element) {
           const pic = t.closest('picture');
-          if (pic) this.images.process(pic, this.state);
+          if (pic) {
+            const count = this.images.process(pic, this.state);
+            if (count) this.opts.onBlocked?.('image', count);
+          }
         }
       }
     }

@@ -11,6 +11,7 @@ import { reportBlocked } from '@/utils/points';
  */
 export default defineContentScript({
   matches: ['<all_urls>'],
+  excludeMatches: ['https://landing-page-ten-steel-60.vercel.app/*'],
   allFrames: false,
   runAt: 'document_start',
   async main() {

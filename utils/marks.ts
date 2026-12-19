@@ -71,6 +71,7 @@ const sameRanges = (a: Range[], b: Range[]) =>
 /** 키워드 표시와 복원: 수동 제거는 깜빡임(MAIN-7), 자동 제거는 처음부터 눈 덮임 */
 export class Marker {
   private groups: Group[] = [];
+  private creditedText = new WeakMap<Text, string>();
   private pieces = new WeakSet<Node>();
 
   get size() {
@@ -106,7 +107,10 @@ export class Marker {
       const ranges = keywordRanges(t.data, categories);
       if (ranges.length) {
         this.wrap(t, ranges, snowed);
-        marked++;
+        if (snowed && this.creditedText.get(t) !== t.data) {
+          this.creditedText.set(t, t.data);
+          marked++;
+        }
       }
     }
     return marked;
