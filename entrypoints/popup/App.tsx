@@ -1,36 +1,68 @@
-import wxtLogo from '/wxt.svg';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import reactLogo from '@/assets/react.svg';
+import {
+  CATEGORIES,
+  loadSettings,
+  saveCategory,
+  saveEnabled,
+  type Category,
+  type Settings,
+} from '@/utils/settings';
 
 import './App.css';
 
+const STATUS_ON = '평범한 12월을 보호하고 있습니다.';
+
 function App() {
-  const [count, setCount] = useState(0);
+  const [settings, setSettings] = useState<Settings | null>(null);
+
+  useEffect(() => {
+    loadSettings().then(setSettings);
+  }, []);
+
+  if (!settings) return null;
+
+  const toggle = () => {
+    const enabled = !settings.enabled;
+    setSettings({ ...settings, enabled });
+    void saveEnabled(enabled);
+  };
+
+  const check = (c: Category, value: boolean) => {
+    setSettings({ ...settings, categories: { ...settings.categories, [c]: value } });
+    void saveCategory(c, value);
+  };
 
   return (
-    <>
-      <div>
-        <a href="https://wxt.dev" target="_blank">
-          <img src={wxtLogo} className="logo" alt="WXT logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>WXT + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the WXT and React logos to learn more
-      </p>
-    </>
+    <main>
+      <h1>X-MAS OFF</h1>
+      <p data-testid="status-text">{settings.enabled ? STATUS_ON : ''}</p>
+      <button
+        type="button"
+        role="switch"
+        data-testid="master-toggle"
+        aria-checked={settings.enabled}
+        aria-label="전체 토글"
+        onClick={toggle}
+      >
+        {settings.enabled ? 'ON' : 'OFF'}
+      </button>
+      <h2>차단하고 싶은 콘텐츠</h2>
+      <ul>
+        {CATEGORIES.map((c) => (
+          <li key={c}>
+            <label>
+              <input
+                type="checkbox"
+                checked={settings.categories[c]}
+                onChange={(e) => check(c, e.target.checked)}
+              />
+              {c}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </main>
   );
 }
 
