@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { browser } from 'wxt/browser';
 
 import {
   CATEGORIES,
+  STORAGE_KEY,
   loadSettings,
-  saveCategory,
-  saveEnabled,
+  normalize,
+  saveSettings,
   statusText,
   type Settings,
 } from '@/utils/settings';
@@ -13,21 +15,39 @@ import './App.css';
 
 function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const latest = useRef<Settings | null>(null);
 
-  useEffect(() => {
-    loadSettings().then(setSettings);
-  }, []);
-
-  // 화면은 바로 바꾸고, 저장은 해당 항목만 기록한다(다른 팝업이 바꾼 값을 덮어쓰지 않는다).
-  const toggle = (settings: Settings) => {
-    setSettings({ ...settings, enabled: !settings.enabled });
-    void saveEnabled(!settings.enabled);
+  const apply = (next: Settings) => {
+    latest.current = next;
+    setSettings(next);
   };
 
-  const check = (settings: Settings, index: number) => {
-    const checked = !settings.categories[index];
-    setSettings({ ...settings, categories: settings.categories.map((v, j) => (j === index ? checked : v)) });
-    void saveCategory(index, checked);
+  useEffect(() => {
+    loadSettings().then((s) => {
+      if (!latest.current) apply(s);
+    });
+    // 다른 팝업이 바꾼 값을 반영해, 아래의 즉시 저장이 낡은 값을 덮지 않게 한다.
+    const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'local' && changes[STORAGE_KEY]) apply(normalize(changes[STORAGE_KEY].newValue));
+    };
+    browser.storage.onChanged.addListener(onChanged);
+    return () => browser.storage.onChanged.removeListener(onChanged);
+  }, []);
+
+  // 저장은 큐·락을 거치지 않고 즉시 요청한다(직후 팝업을 닫아도 유실되지 않도록).
+  const commit = (next: Settings) => {
+    apply(next);
+    void saveSettings(next);
+  };
+
+  const toggle = () => {
+    const cur = latest.current;
+    if (cur) commit({ ...cur, enabled: !cur.enabled });
+  };
+
+  const check = (index: number) => {
+    const cur = latest.current;
+    if (cur) commit({ ...cur, categories: cur.categories.map((v, j) => (j === index ? !v : v)) });
   };
 
   return (
@@ -41,7 +61,7 @@ function App() {
             data-testid="master-toggle"
             aria-checked={settings.enabled}
             className="toggle"
-            onClick={() => toggle(settings)}
+            onClick={toggle}
           >
             {settings.enabled ? 'ON' : 'OFF'}
           </button>
@@ -53,11 +73,7 @@ function App() {
             {CATEGORIES.map((name, i) => (
               <li key={name}>
                 <label>
-                  <input
-                    type="checkbox"
-                    checked={settings.categories[i]}
-                    onChange={() => check(settings, i)}
-                  />
+                  <input type="checkbox" checked={settings.categories[i]} onChange={() => check(i)} />
                   {name}
                 </label>
               </li>
