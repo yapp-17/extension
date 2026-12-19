@@ -15,7 +15,7 @@ export const defaultSettings = (): Settings => ({
   categories: CATEGORIES.map(() => true),
 });
 
-/** 저장값을 검증해 기본값으로 보정한다. */
+/** 저장값을 검증해 기본값으로 보정한다. 없거나 잘못된 항목은 기본값(ON/체크)으로 본다. */
 export function normalize(raw: unknown): Settings {
   const d = defaultSettings();
   if (!raw || typeof raw !== 'object') return d;
@@ -35,6 +35,22 @@ export async function loadSettings(): Promise<Settings> {
   return normalize(res[STORAGE_KEY]);
 }
 
+/** 상태 전체를 덮어쓴다. 팝업이 들고 있는 값이 낡았을 수 있으니 UI 에서는 saveEnabled·saveCategory 를 쓴다. */
 export async function saveSettings(s: Settings): Promise<void> {
   await browser.storage.local.set({ [STORAGE_KEY]: s });
 }
+
+/**
+ * 저장소의 최신 값을 읽어 한 항목만 바꿔 쓰고 나머지는 유지한다(MAIN-2: 항목 단위 저장).
+ * 팝업이 둘 이상 열려 있을 때 한쪽의 변경이 다른 쪽의 낡은 상태로 덮이지 않게 한다.
+ */
+async function update(change: (s: Settings) => Settings): Promise<Settings> {
+  const next = change(await loadSettings());
+  await saveSettings(next);
+  return next;
+}
+
+export const saveEnabled = (enabled: boolean): Promise<Settings> => update((s) => ({ ...s, enabled }));
+
+export const saveCategory = (index: number, checked: boolean): Promise<Settings> =>
+  update((s) => ({ ...s, categories: s.categories.map((v, i) => (i === index ? checked : v)) }));
